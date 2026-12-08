@@ -44,3 +44,41 @@ From the repository root, with the quick-start dependencies installed:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## Image compression and mutation replay
+
+Run the image workflow with a fixed budget of transform coefficients. PyGAD
+evolves which coefficients to keep and scores the reconstructed image by
+mean squared pixel error. Candidate `0:0` starts with the largest-magnitude
+coefficients and provides a baseline. The best observed reconstruction can
+come from any generation.
+
+```bash
+python -m pip install numpy pillow pygad scipy PyWavelets
+python image_run.py run photo.png dct_run --transform dct --keep 128
+python image_run.py run photo.png dwt_run --transform dwt --keep 128
+```
+
+The image is converted to grayscale and resized to fit within 64 pixels on
+its longest side by default. Use `--max-size` to change that limit. Use the
+same coefficient budget, size, and seed to compare DCT with Haar DWT. The
+budget controls coefficient count. Actual compressed bytes also depend on
+the index and coefficient data.
+
+Open `index.html` in a run directory to browse the Merkle tree. Leaves show
+candidate previews, errors, and hashes tied to their recorded operations and
+pixels. The full run archive retains the transform coefficients and the
+initial population. Each later entry records its two parents, crossover
+point, and changed gene values. The DAG can reconstruct candidates from
+that history even if their preview files have been removed.
+
+```bash
+python image_run.py replay dct_run 1:2 --output restored.png
+python image_run.py replay dct_run 1:2 3:4 --output comparison.png
+python image_run.py unpack dct_run/best.npz unpacked.png
+```
+
+The comparison image displays the first candidate, the second candidate,
+and their absolute pixel difference from left to right. The command also
+prints the MSE between the candidates. `best.npz` is a standalone compressed
+image. The run archive is larger because it stores what replay needs.
